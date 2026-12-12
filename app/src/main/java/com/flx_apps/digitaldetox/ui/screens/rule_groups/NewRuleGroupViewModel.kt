@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.data.repository.ApplicationInfoRepository
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
+import com.flx_apps.digitaldetox.features.SessionLimitFeature
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.GroupId
 import com.flx_apps.digitaldetox.rules.RuleGroup
@@ -185,6 +186,10 @@ class NewRuleGroupViewModel @Inject constructor(
                 scrollBreakAfterMs = if (on) BreakDoomScrollingFeature.DefaultTimeUntilWarningMs else RuleGroup.STEP_OFF
             )
 
+            Step.SESSION_LIMIT -> copy(
+                sessionLimitMs = if (on) SessionLimitFeature.DefaultSessionLimitMs else RuleGroup.STEP_OFF
+            )
+
             Step.LOCK -> copy(locks = on)
         }
     }
@@ -208,6 +213,7 @@ class NewRuleGroupViewModel @Inject constructor(
             waitBeforeOpeningMs = draft.waitMs
             grayAfterMs = draft.grayAfterMs
             scrollBreakAfterMs = draft.scrollBreakAfterMs
+            sessionLimitMs = draft.sessionLimitMs
             locks = draft.locks
         }
         RuleGroups.onChanged()

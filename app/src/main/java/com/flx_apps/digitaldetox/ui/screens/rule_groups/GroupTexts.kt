@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SwipeVertical
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
@@ -16,6 +17,7 @@ import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
 import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.RuleGroup
+import com.flx_apps.digitaldetox.rules.SessionLimitAction
 import com.flx_apps.digitaldetox.rules.Step
 import com.flx_apps.digitaldetox.ui.screens.schedule.dayRangesText
 import com.flx_apps.digitaldetox.util.appLabel
@@ -35,6 +37,7 @@ val Step.titleRes: Int
         Step.WAIT -> R.string.ruleGroups_step_wait
         Step.GRAY -> R.string.ruleGroups_step_gray
         Step.SCROLL_BREAK -> R.string.ruleGroups_step_scrollBreak
+        Step.SESSION_LIMIT -> R.string.ruleGroups_step_sessionLimit
         Step.LOCK -> R.string.ruleGroups_step_lock
     }
 
@@ -43,6 +46,7 @@ val Step.icon: ImageVector
         Step.WAIT -> Icons.Default.HourglassTop
         Step.GRAY -> Icons.Default.Contrast
         Step.SCROLL_BREAK -> Icons.Default.SwipeVertical
+        Step.SESSION_LIMIT -> Icons.Default.Timer
         Step.LOCK -> Icons.Default.Lock
     }
 
@@ -52,6 +56,7 @@ val Step.colorRes: Int
         Step.WAIT -> R.color.yellow
         Step.GRAY -> R.color.purple
         Step.SCROLL_BREAK -> R.color.orange
+        Step.SESSION_LIMIT -> R.color.blue
         Step.LOCK -> R.color.pink
     }
 
@@ -229,10 +234,26 @@ object GroupTexts {
      * null for a group without a step for them. What a chip for the group is colored by.
      */
     fun strongestStep(group: RuleGroup, isWebsite: Boolean): Step? =
-        listOf(Step.LOCK, Step.GRAY, Step.SCROLL_BREAK, Step.WAIT).firstOrNull { step ->
+        listOf(Step.LOCK, Step.GRAY, Step.SESSION_LIMIT, Step.SCROLL_BREAK, Step.WAIT).firstOrNull { step ->
             group.hasStep(step) &&
                     (isWebsite || group.canHoldBackApps || step != Step.LOCK && step != Step.WAIT)
         }
+
+    /**
+     * What the session time limit step's row says while it is on: after how long in one go, and
+     * what happens then.
+     */
+    fun sessionLimitOn(context: Context, group: RuleGroup): String =
+        sessionLimitOn(context, group.sessionLimitMs, group.sessionLimitAction)
+
+    fun sessionLimitOn(context: Context, limitMs: Long, action: SessionLimitAction): String =
+        context.getString(
+            when (action) {
+                SessionLimitAction.BREAK -> R.string.ruleGroups_step_sessionLimit_on_break
+                SessionLimitAction.GRAY -> R.string.ruleGroups_step_sessionLimit_on_gray
+            },
+            minutes(context, limitMs)
+        )
 
     /** [name] in the quotation marks of the user's language, for a step named mid-sentence. */
     fun quoted(context: Context, name: String): String =

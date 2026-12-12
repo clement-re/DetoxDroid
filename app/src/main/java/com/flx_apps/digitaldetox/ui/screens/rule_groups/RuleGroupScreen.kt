@@ -97,6 +97,7 @@ import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
+import com.flx_apps.digitaldetox.features.SessionLimitFeature
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.BudgetWindow
 import com.flx_apps.digitaldetox.rules.GroupBudgets
@@ -104,6 +105,7 @@ import com.flx_apps.digitaldetox.rules.GroupId
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
+import com.flx_apps.digitaldetox.rules.SessionLimitAction
 import com.flx_apps.digitaldetox.rules.Step
 import com.flx_apps.digitaldetox.ui.screens.feature.LocalSettingsLocked
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.PasswordLockGate
@@ -177,6 +179,23 @@ fun RuleGroupScreen(
     var picking by rememberSaveable { mutableStateOf<Step?>(null) }
     // a locked group's values stay as they are, from the rows and from the sentence alike
     val pick = { step: Step -> if (!locked) picking = step }
+    // a step went on whose feature misses a permission: it takes hold once granted, offer it
+    val offerPermission = { missing: NeedsPermissionsFeature? ->
+        if (missing != null) {
+            scope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = context.getString(missing.activationBlockedMessage(context)),
+                    actionLabel = if (missing.activationBlockedHasAction(context)) {
+                        context.getString(R.string.action_go)
+                    } else null,
+                    duration = SnackbarDuration.Long
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    missing.requestPermissions(context, navViewModel)
+                }
+            }
+        }
+    }
     val showsPermissionNotes = missingPermissions.isNotEmpty() && group.isEnabled
     // the banner, the notes, the sentence, the overlaps and today come before the steps card
     val stepsItemIndex = 4 + (if (showsPermissionNotes) 1 else 0) + (if (group.idleSteps.isNotEmpty()) 1 else 0)
@@ -272,6 +291,7 @@ fun RuleGroupScreen(
                             SentencePart.WAIT -> pick(Step.WAIT)
                             SentencePart.GRAY -> pick(Step.GRAY)
                             SentencePart.SCROLL -> pick(Step.SCROLL_BREAK)
+                            SentencePart.SESSION -> pick(Step.SESSION_LIMIT)
                         }
                     }) }
                 }
@@ -287,26 +307,13 @@ fun RuleGroupScreen(
                         group = group,
                         picking = picking,
                         onPickingChange = { picking = it },
-                        onToggle = { step, on ->
-                            val missing = viewModel.setStep(step, on)
-                            if (missing != null) {
-                                scope.launch {
-                                    val result = snackbarHostState.showSnackbar(
-                                        message = context.getString(missing.activationBlockedMessage(context)),
-                                        actionLabel = if (missing.activationBlockedHasAction(context)) {
-                                            context.getString(R.string.action_go)
-                                        } else null,
-                                        duration = SnackbarDuration.Long
-                                    )
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        missing.requestPermissions(context, navViewModel)
-                                    }
-                                }
-                            }
-                        },
+                        onToggle = { step, on -> offerPermission(viewModel.setStep(step, on)) },
                         onWait = viewModel::setWaitMs,
                         onGrayAfter = viewModel::setGrayAfterMs,
                         onScrollBreakAfter = viewModel::setScrollBreakAfterMs,
+                        onSessionLimit = { ms, action ->
+                            offerPermission(viewModel.setSessionLimit(ms, action))
+                        },
                         onOpenFeature = { feature ->
                             navViewModel.openRoute(NavigationRoutes.ManageFeature(feature.id))
                         }
@@ -808,6 +815,7 @@ private fun StepsCard(
     onWait: (Long) -> Unit,
     onGrayAfter: (Long) -> Unit,
     onScrollBreakAfter: (Long) -> Unit,
+    onSessionLimit: (Long, SessionLimitAction) -> Unit,
     picking: Step?,
     onPickingChange: (Step?) -> Unit,
     onOpenFeature: (Feature) -> Unit,
@@ -829,7 +837,7 @@ private fun StepsCard(
             val on = group.hasStep(step) && available
             // the lock has no value of its own, and gray only has one inside a budget
             val hasValue = on && when (step) {
-                Step.WAIT, Step.SCROLL_BREAK -> true
+                Step.WAIT, Step.SCROLL_BREAK, Step.SESSION_LIMIT -> true
                 Step.GRAY -> group.hasBudget
                 Step.LOCK -> false
             }
@@ -894,6 +902,13 @@ private fun StepsCard(
             onDismissRequest = { onPickingChange(null) }
         )
 
+        Step.SESSION_LIMIT -> SessionLimitDialog(
+            initialMinutes = (group.sessionLimitMs / 60_000L).toInt(),
+            initialAction = group.sessionLimitAction,
+            onSave = { minutes, action -> onSessionLimit(minutes * 60_000L, action) },
+            onDismissRequest = { onPickingChange(null) }
+        )
+
         else -> {}
     }
 }
@@ -919,6 +934,12 @@ private fun stepSubtitle(group: RuleGroup, step: Step, available: Boolean): Stri
             stringResource(id = R.string.ruleGroups_step_scrollBreak_on, GroupTexts.minutes(context, group.scrollBreakAfterMs))
         } else {
             stringResource(id = R.string.ruleGroups_step_scrollBreak_off)
+        }
+
+        Step.SESSION_LIMIT -> if (group.limitsSessions) {
+            GroupTexts.sessionLimitOn(context, group)
+        } else {
+            stringResource(id = R.string.ruleGroups_step_sessionLimit_off)
         }
 
         Step.LOCK -> when {
@@ -1043,7 +1064,10 @@ private fun HowItWorksRow(onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StepFeaturesSheet(onOpen: (Feature) -> Unit, onDismiss: () -> Unit) {
-    val features = remember { Step.entries.map { it.feature }.distinct() }
+    // the session limit has nothing to set for the whole phone, it is all on the group
+    val features = remember {
+        Step.entries.map { it.feature }.distinct().filter { it != SessionLimitFeature }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)

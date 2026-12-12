@@ -91,6 +91,7 @@ object RuleGroups {
         groups = groups.filterNot { it.id == id }
         order = groups.joinToString(ORDER_SEPARATOR) { it.id }
         GroupBudgets.forget(id)
+        SessionClocks.forget(id)
         CommitmentPasswordFeature.forgetLockable(id)
         DataStore.removeKeysWithPrefix("${id}_")
         onChanged()

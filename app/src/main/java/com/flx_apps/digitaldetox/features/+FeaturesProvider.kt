@@ -30,6 +30,7 @@ object FeaturesProvider {
         GrayscaleAppsFeature,
         DoNotDisturbFeature,
         BreakDoomScrollingFeature,
+        SessionLimitFeature,
         DisableAppsFeature,
         PauseButtonFeature,
         EmergencyBrakeFeature,

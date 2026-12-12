@@ -132,6 +132,7 @@ data class GroupDraft(
     val waitMs: Long,
     val grayAfterMs: Long,
     val scrollBreakAfterMs: Long,
+    val sessionLimitMs: Long = RuleGroup.STEP_OFF,
     val locks: Boolean,
     val schedule: SchedulePreset,
 )

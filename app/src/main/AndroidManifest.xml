@@ -156,6 +156,7 @@
                 android:value="User-initiated, user-visible digital wellbeing service. The user switches DetoxDroid on to have their own screen rules applied continuously; the ongoing notification shows whether it is running or paused and offers a pause action. Optionally the user keeps it in the foreground for the whole session so their rules are not interrupted without them noticing. All processing stays on the device and nothing is transmitted." />
         </service>
         <service android:name=".ui.screens.feature.break_doom_scrolling.BreakDoomScrollingOverlayService" />
+        <service android:name=".ui.screens.feature.session_limit.SessionLimitOverlayService" />
         <service android:name=".ui.screens.feature.disable_apps.AppDisabledOverlayService" />
         <service android:name=".ui.screens.feature.commitment_password.CommitmentPasswordTamperWarningOverlayService" />
 

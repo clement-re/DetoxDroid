@@ -12,6 +12,7 @@ import com.flx_apps.digitaldetox.feature_types.SupportsScheduleFeature
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
+import com.flx_apps.digitaldetox.features.SessionLimitFeature
 import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.websites.Websites
 import java.time.LocalDateTime
@@ -43,8 +44,23 @@ enum class Step(val feature: Feature) {
     /** Sustained scrolling gets a break screen, see [RuleGroup.scrollBreakAfterMs]. */
     SCROLL_BREAK(BreakDoomScrollingFeature),
 
+    /**
+     * A long stretch in the apps in one go gets a mindful break or turns gray, see
+     * [RuleGroup.sessionLimitMs] and [RuleGroup.sessionLimitAction].
+     */
+    SESSION_LIMIT(SessionLimitFeature),
+
     /** The apps are kept out of reach once the budget is used, or always without one. */
     LOCK(DisableAppsFeature),
+}
+
+/** What the session time limit step does once a session reaches it. */
+enum class SessionLimitAction {
+    /** A break screen offers to close the app or to go on for another round of the limit. */
+    BREAK,
+
+    /** The apps turn gray, without a word, until the session ends. */
+    GRAY,
 }
 
 /**
@@ -132,6 +148,23 @@ class RuleGroup internal constructor(val id: GroupId) :
         longPreferencesKey("${id}_scrollBreakAfterMs"), STEP_OFF
     )
 
+    /**
+     * After how long in the apps in one go (a session, see [SessionClocks]) the
+     * [sessionLimitAction] takes hold, [STEP_OFF] for never.
+     */
+    var sessionLimitMs: Long by DataStoreProperty(
+        longPreferencesKey("${id}_sessionLimitMs"), STEP_OFF
+    )
+
+    /** What happens once a session reaches [sessionLimitMs]. */
+    var sessionLimitAction: SessionLimitAction by DataStoreProperty(
+        stringPreferencesKey("${id}_sessionLimitAction"),
+        SessionLimitAction.BREAK,
+        dataTransformer = DataStorePropertyTransformer.EnumStorePropertyTransformer(
+            SessionLimitAction::class.java
+        )
+    )
+
     /** Whether the apps are kept out of reach once the budget is used, or always without one. */
     var locks: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_locks"), false)
 
@@ -164,6 +197,12 @@ class RuleGroup internal constructor(val id: GroupId) :
 
     val breaksScrolling: Boolean get() = scrollBreakAfterMs > 0L
 
+    val limitsSessions: Boolean get() = sessionLimitMs > 0L
+
+    /** Whether a session past its limit turns the apps gray rather than getting a break screen. */
+    val graysAfterSession: Boolean
+        get() = limitsSessions && sessionLimitAction == SessionLimitAction.GRAY
+
     /**
      * Whether the lock and the wait reach the group's apps. Only a group of selected apps can hold
      * them back: "every app except a few" would put a block screen over the dialer and the
@@ -181,6 +220,7 @@ class RuleGroup internal constructor(val id: GroupId) :
         Step.WAIT -> waits
         Step.GRAY -> grays
         Step.SCROLL_BREAK -> breaksScrolling
+        Step.SESSION_LIMIT -> limitsSessions
         Step.LOCK -> locks
     }
 
@@ -201,8 +241,16 @@ class RuleGroup internal constructor(val id: GroupId) :
             else -> emptyList()
         }
 
+    /**
+     * The feature that runs [step] for this group. The session limit hands its gray to the gray
+     * step's feature, which owns the filter.
+     */
+    fun featureFor(step: Step): Feature =
+        if (step == Step.SESSION_LIMIT && graysAfterSession) GrayscaleAppsFeature else step.feature
+
     /** Whether any of the group's steps is run by [feature]. */
-    fun usesFeature(feature: Feature): Boolean = steps.any { it.feature == feature }
+    fun usesFeature(feature: Feature): Boolean =
+        steps.any { it.feature == feature || featureFor(it) == feature }
 
     /**
      * Whether the group counts right now: switched on and inside its schedule. What a running
@@ -223,5 +271,6 @@ class RuleGroup internal constructor(val id: GroupId) :
             if (grayAfter != grayAfterMs) grayAfterMs = grayAfter
         }
         if (waitBeforeOpeningMs < 0L) waitBeforeOpeningMs = 0L
+        if (sessionLimitMs == 0L || sessionLimitMs < STEP_OFF) sessionLimitMs = STEP_OFF
     }
 }

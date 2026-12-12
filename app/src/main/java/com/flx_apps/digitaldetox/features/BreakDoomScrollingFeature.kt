@@ -476,6 +476,20 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         }
         val text = if (consequence != null) contextText + "\n" + consequence else contextText
         openBreakScreen(context, packageName, BreakScreenMode.WARNING, text)
+        // this is the session's break too: a mindful break right behind it would be one too many
+        SessionLimitFeature.onOtherBreakShown(packageName)
+    }
+
+    /**
+     * Whether [packageName] is being interrupted already: its break screen just went up, the user
+     * is finishing their last item, or the whole app is cooling down. Other interruptions (the
+     * session time limit's break) hold back then, see [SessionLimitFeature].
+     */
+    fun isInterrupting(packageName: String): Boolean {
+        val sinceBreakScreen = SystemClock.elapsedRealtime() - (lastBreakScreenMs[packageName] ?: 0L)
+        return finishGrace.isInGrace(packageName) ||
+                (lastBreakScreenMs.containsKey(packageName) && sinceBreakScreen < RECENT_BREAK_SCREEN_MS) ||
+                cooldowns.appLockEndMs(packageName) != null
     }
 
     /**
@@ -619,6 +633,9 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
                 putExtra(BreakDoomScrollingOverlayService.EXTRA_CONTEXT_TEXT, contextText)
             })
     }
+
+    /** How long after a break screen went up an app still counts as interrupted by it. */
+    private const val RECENT_BREAK_SCREEN_MS = 30_000L
 
     /** How often the cooldown screen may re-open per app. */
     private const val COOLDOWN_SCREEN_THROTTLE_MS = 3_000L

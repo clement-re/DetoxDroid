@@ -11,6 +11,7 @@ import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
+import com.flx_apps.digitaldetox.features.SessionLimitFeature
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidState
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
@@ -142,8 +143,18 @@ object Rules {
         val foreground = resolve(app, page)
         current = foreground
         GroupBudgets.onForeground(foreground.groups().filter(::countsThroughPause))
+        SessionClocks.onForeground(sessionGroups(foreground))
         return foreground
     }
+
+    /**
+     * The groups whose session runs while [foreground] is in front: all that cover it, unless a
+     * pause suspends the session limit. A session does not run through a pause, so the limit does
+     * not hit right after one.
+     */
+    private fun sessionGroups(foreground: Foreground): List<RuleGroup> =
+        if (PauseButtonFeature.isFeaturePaused(SessionLimitFeature)) emptyList()
+        else foreground.groups()
 
     /**
      * Whether [group]'s budget counts now. A pause suspends the steps, and the time under one is
@@ -163,6 +174,7 @@ object Rules {
     fun onPauseChanged() {
         val foreground = current ?: return
         GroupBudgets.onForeground(foreground.groups().filter(::countsThroughPause))
+        SessionClocks.onForeground(sessionGroups(foreground))
     }
 
     /**
@@ -178,6 +190,7 @@ object Rules {
     fun onNothingInFront() {
         current = null
         GroupBudgets.stopAll()
+        SessionClocks.stopAll()
     }
 
     /**
@@ -225,16 +238,37 @@ object Rules {
         return LockDecision.Open(locking.mapNotNull { GroupBudgets.leftMs(it) }.minOrNull())
     }
 
-    /** What the gray step makes of [subject]. */
+    /**
+     * What the gray step makes of [subject], and the session limit of the groups that turn gray
+     * once a session reaches it.
+     */
     fun grayDecision(subject: String): GrayDecision {
-        val graying = coverage(subject).map { it.group }.filter { it.grays }
-        if (graying.isEmpty()) return GrayDecision.NotCovered
+        val groups = coverage(subject).map { it.group }
+        val graying = groups.filter { it.grays }
+        val sessionGraying = groups.filter { it.graysAfterSession }
+        if (graying.isEmpty() && sessionGraying.isEmpty()) return GrayDecision.NotCovered
         if (graying.any { GroupBudgets.isGrayReached(it) }) return GrayDecision.Gray
-        val grayInMs = graying
+        if (sessionGraying.any { SessionClocks.isLimitReached(it) }) return GrayDecision.Gray
+        val budgetGrayInMs = graying
             .filter { it.hasBudget && !it.graysFromStart }
-            .minOfOrNull { (it.grayAfterMs - GroupBudgets.usedMs(it)).coerceAtLeast(0L) }
-        return GrayDecision.Color(grayInMs)
+            .map { (it.grayAfterMs - GroupBudgets.usedMs(it)).coerceAtLeast(0L) }
+        val sessionGrayInMs = sessionGraying.map { SessionClocks.leftMs(it) }
+        return GrayDecision.Color((budgetGrayInMs + sessionGrayInMs).minOrNull())
     }
+
+    /**
+     * The groups covering [subject] whose session is due a mindful break now, see
+     * [SessionLimitAction.BREAK]; empty when none is.
+     */
+    fun sessionBreaksDue(subject: String): List<RuleGroup> =
+        coverage(subject).map { it.group }
+            .filter { it.limitsSessions && it.sessionLimitAction == SessionLimitAction.BREAK }
+            .filter { SessionClocks.isBreakDue(it) }
+
+    /** The groups covering [subject] that end sessions with a mindful break. */
+    fun sessionBreakGroups(subject: String): List<RuleGroup> =
+        coverage(subject).map { it.group }
+            .filter { it.limitsSessions && it.sessionLimitAction == SessionLimitAction.BREAK }
 
     /**
      * The scroll break [subject] gets, or null when no covering group has the step. A group the
@@ -297,14 +331,16 @@ object Rules {
      */
     fun stepsMissingPermission(context: Context, group: RuleGroup? = null): Set<Step> {
         val groups = group?.let { listOf(it) } ?: RuleGroups.enabled()
-        return missingPermission(context, groups.flatMap { it.steps }.toSet())
+        return groups.flatMapTo(mutableSetOf()) { g ->
+            g.steps.filter { isMissingPermission(context, g.featureFor(it)) }
+        }
     }
 
     private fun missingPermission(context: Context, steps: Set<Step>): Set<Step> =
-        steps.filterTo(mutableSetOf()) { step ->
-            val feature = step.feature
-            feature is NeedsPermissionsFeature && !feature.hasPermissions(context)
-        }
+        steps.filterTo(mutableSetOf()) { isMissingPermission(context, it.feature) }
+
+    private fun isMissingPermission(context: Context, feature: Feature): Boolean =
+        feature is NeedsPermissionsFeature && !feature.hasPermissions(context)
 
     /**
      * Judges the app in front again without a window event: a budget ran out, a group's window

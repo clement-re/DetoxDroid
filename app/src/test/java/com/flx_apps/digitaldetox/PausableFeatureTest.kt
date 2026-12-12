@@ -8,6 +8,7 @@ import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.DoNotDisturbFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
+import com.flx_apps.digitaldetox.features.SessionLimitFeature
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,18 +50,20 @@ class PausableFeatureTest {
         assertTrue((DoNotDisturbFeature as Feature) is PausableFeature)
         assertTrue((BreakDoomScrollingFeature as Feature) is PausableFeature)
         assertTrue((DisableAppsFeature as Feature) is PausableFeature)
+        assertTrue((SessionLimitFeature as Feature) is PausableFeature)
         // Meta-features are intentionally not pausable.
         assertFalse((PauseButtonFeature as Feature) is PausableFeature)
         assertFalse((CommitmentPasswordFeature as Feature) is PausableFeature)
     }
 
     @Test
-    fun pausableFeaturesListMatchesTheFourEnforcementFeatures() {
+    fun pausableFeaturesListMatchesTheEnforcementFeatures() {
         assertEquals(
             setOf(
                 GrayscaleAppsFeature,
                 DoNotDisturbFeature,
                 BreakDoomScrollingFeature,
+                SessionLimitFeature,
                 DisableAppsFeature,
             ),
             PauseButtonFeature.pausableFeatures.toSet(),

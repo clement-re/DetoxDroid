@@ -346,6 +346,14 @@
         <item quantity="one">gets a break after {scroll} of scrolling</item>
         <item quantity="other">get a break after {scroll} of scrolling</item>
     </plurals>
+    <plurals name="ruleGroups_steps_sessionBreak">
+        <item quantity="one">gets a mindful break after {session} in one go</item>
+        <item quantity="other">get a mindful break after {session} in one go</item>
+    </plurals>
+    <plurals name="ruleGroups_steps_sessionGray">
+        <item quantity="one">turns gray after {session} in one go</item>
+        <item quantity="other">turn gray after {session} in one go</item>
+    </plurals>
     <plurals name="ruleGroups_steps_lock">
         <item quantity="one">is locked</item>
         <item quantity="other">are locked</item>
@@ -353,6 +361,11 @@
     <string name="ruleGroups_before_wait">Each open waits {wait} first.</string>
     <string name="ruleGroups_before_grayAlways">Gray the whole time.</string>
     <string name="ruleGroups_before_scroll">Doomscrolling gets a break after {scroll}.</string>
+    <string name="ruleGroups_before_sessionBreak">After {session} in one go, a mindful break.</string>
+    <plurals name="ruleGroups_before_sessionGray">
+        <item quantity="one">After {session} in one go, it turns gray.</item>
+        <item quantity="other">After {session} in one go, they turn gray.</item>
+    </plurals>
     <plurals name="ruleGroups_after_lock">
         <item quantity="one">After that, it locks.</item>
         <item quantity="other">After that, they lock.</item>
@@ -419,6 +432,14 @@
     <string name="ruleGroups_step_scrollBreak">Break up doomscrolling</string>
     <string name="ruleGroups_step_scrollBreak_on">After %s of scrolling</string>
     <string name="ruleGroups_step_scrollBreak_off">A break screen when the feed won\'t end</string>
+    <string name="ruleGroups_step_sessionLimit">Session time limit</string>
+    <string name="ruleGroups_step_sessionLimit_on_break">After %s in one go, a mindful break</string>
+    <string name="ruleGroups_step_sessionLimit_on_gray">After %s in one go, turns gray</string>
+    <string name="ruleGroups_step_sessionLimit_off">A nudge after a long stretch, scrolling or not</string>
+    <string name="ruleGroups_step_sessionLimit_after">Session time limit</string>
+    <string name="ruleGroups_step_sessionLimit_then">Then</string>
+    <string name="ruleGroups_step_sessionLimit_break">Mindful break</string>
+    <string name="ruleGroups_step_sessionLimit_gray">Turn gray</string>
     <string name="ruleGroups_step_lock">Lock</string>
     <string name="ruleGroups_step_lock_on">At %s, until the next window</string>
     <string name="ruleGroups_step_lock_on_day">At %s, for the rest of the day</string>
@@ -618,6 +639,13 @@
     <string name="feature_doomScrolling">Break \"Doom Scrolling\"</string>
     <string name="feature_doomScrolling_subtitle">Sensitivity and cooldown</string>
     <string name="feature_doomScrolling_description">Experimental. Spots long, fast scrolling in the apps a group covers and offers a way out. Which apps and after how long is set on the group.</string>
+    <string name="feature_sessionLimit">Session time limit</string>
+    <string name="feature_sessionLimit_subtitle">A break after a long stretch in one go</string>
+    <string name="feature_sessionLimit_description">Counts how long the apps a group covers stay in front in one go, whatever you do in them. At the group\'s limit, a mindful break asks whether to close the app or go on, or the apps turn gray. Five minutes away start the count over.</string>
+    <string name="feature_sessionLimit_break_title">Time for a break?</string>
+    <string name="feature_sessionLimit_break_message">You\'ve been on %1$s for %2$d min in one go.</string>
+    <string name="feature_sessionLimit_break_close">Close %s</string>
+    <string name="feature_sessionLimit_break_continue">Continue for %d more min</string>
     <string name="feature_doomScrolling_timeUntilWarning">Time until warning</string>
     <string name="feature_doomScrolling_cooldownTime">Cooldown</string>
     <string name="feature_doomScrolling_cooldownTime_description">How long the app, or just the feed that set it off, stays shut after a break.</string>

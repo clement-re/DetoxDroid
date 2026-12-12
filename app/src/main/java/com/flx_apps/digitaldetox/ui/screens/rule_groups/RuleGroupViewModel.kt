@@ -7,8 +7,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import com.flx_apps.digitaldetox.feature_types.NeedsPermissionsFeature
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
+import com.flx_apps.digitaldetox.features.SessionLimitFeature
 import com.flx_apps.digitaldetox.rules.GroupId
 import com.flx_apps.digitaldetox.rules.RuleGroup
+import com.flx_apps.digitaldetox.rules.SessionLimitAction
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Step
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -69,11 +71,17 @@ class RuleGroupViewModel @Inject constructor(
                     RuleGroup.STEP_OFF
                 }
 
+                Step.SESSION_LIMIT -> sessionLimitMs = if (on) {
+                    SessionLimitFeature.DefaultSessionLimitMs
+                } else {
+                    RuleGroup.STEP_OFF
+                }
+
                 Step.LOCK -> locks = on
             }
         }
         if (!on) return null
-        val feature = step.feature as? NeedsPermissionsFeature ?: return null
+        val feature = group?.featureFor(step) as? NeedsPermissionsFeature ?: return null
         return feature.takeIf { !it.hasPermissions(getApplication()) }
     }
 
@@ -84,6 +92,19 @@ class RuleGroupViewModel @Inject constructor(
     fun setGrayAfterMs(ms: Long) = edit { grayAfterMs = ms }
 
     fun setScrollBreakAfterMs(ms: Long) = edit { scrollBreakAfterMs = ms }
+
+    /**
+     * Sets the session time limit and what it does.
+     * @return the feature that is missing a permission for it, or null, see [setStep]
+     */
+    fun setSessionLimit(ms: Long, action: SessionLimitAction): NeedsPermissionsFeature? {
+        edit {
+            sessionLimitMs = ms
+            sessionLimitAction = action
+        }
+        val feature = group?.featureFor(Step.SESSION_LIMIT) as? NeedsPermissionsFeature
+        return feature?.takeIf { !it.hasPermissions(getApplication()) }
+    }
 
     private fun edit(change: RuleGroup.() -> Unit) {
         val group = group ?: return

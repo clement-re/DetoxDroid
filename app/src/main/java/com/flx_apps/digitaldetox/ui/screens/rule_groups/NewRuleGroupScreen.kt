@@ -67,6 +67,7 @@ import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.Step
+import com.flx_apps.digitaldetox.rules.SessionLimitAction
 import com.flx_apps.digitaldetox.ui.screens.app_exceptions.AddWebsiteField
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
@@ -425,6 +426,7 @@ private fun HowStep(draft: GroupDraft, viewModel: NewRuleGroupViewModel) {
                     Step.WAIT -> draft.waitMs > 0L
                     Step.GRAY -> draft.grayAfterMs >= 0L
                     Step.SCROLL_BREAK -> draft.scrollBreakAfterMs > 0L
+                    Step.SESSION_LIMIT -> draft.sessionLimitMs > 0L
                     Step.LOCK -> draft.locks
                 }
                 val subtitle = when {
@@ -443,11 +445,16 @@ private fun HowStep(draft: GroupDraft, viewModel: NewRuleGroupViewModel) {
                         id = R.string.ruleGroups_step_scrollBreak_on, GroupTexts.minutes(context, draft.scrollBreakAfterMs)
                     )
 
+                    step == Step.SESSION_LIMIT && on -> GroupTexts.sessionLimitOn(
+                        context, draft.sessionLimitMs, SessionLimitAction.BREAK
+                    )
+
                     else -> stringResource(
                         id = when (step) {
                             Step.WAIT -> R.string.ruleGroups_step_wait_off
                             Step.GRAY -> if (on) R.string.ruleGroups_step_gray_always else R.string.ruleGroups_step_gray_off
                             Step.SCROLL_BREAK -> R.string.ruleGroups_step_scrollBreak_off
+                            Step.SESSION_LIMIT -> R.string.ruleGroups_step_sessionLimit_off
                             Step.LOCK -> if (on) R.string.ruleGroups_step_lock_always else R.string.ruleGroups_step_lock_off
                         }
                     )

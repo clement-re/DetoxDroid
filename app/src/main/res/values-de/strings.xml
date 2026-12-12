@@ -332,6 +332,14 @@
         <item quantity="one">bekommt nach {scroll} Scrollen eine Pause</item>
         <item quantity="other">bekommen nach {scroll} Scrollen eine Pause</item>
     </plurals>
+    <plurals name="ruleGroups_steps_sessionBreak">
+        <item quantity="one">bekommt nach {session} am Stück eine achtsame Pause</item>
+        <item quantity="other">bekommen nach {session} am Stück eine achtsame Pause</item>
+    </plurals>
+    <plurals name="ruleGroups_steps_sessionGray">
+        <item quantity="one">wird nach {session} am Stück grau</item>
+        <item quantity="other">werden nach {session} am Stück grau</item>
+    </plurals>
     <plurals name="ruleGroups_steps_lock">
         <item quantity="one">ist gesperrt</item>
         <item quantity="other">sind gesperrt</item>
@@ -339,6 +347,11 @@
     <string name="ruleGroups_before_wait">Vor jedem Öffnen heißt es erst mal {wait} warten.</string>
     <string name="ruleGroups_before_grayAlways">Die ganze Zeit grau.</string>
     <string name="ruleGroups_before_scroll">Doomscrolling bekommt nach {scroll} eine Pause.</string>
+    <string name="ruleGroups_before_sessionBreak">Nach {session} am Stück eine achtsame Pause.</string>
+    <plurals name="ruleGroups_before_sessionGray">
+        <item quantity="one">Nach {session} am Stück wird sie grau.</item>
+        <item quantity="other">Nach {session} am Stück werden sie grau.</item>
+    </plurals>
     <plurals name="ruleGroups_after_lock">
         <item quantity="one">Danach ist es gesperrt.</item>
         <item quantity="other">Danach sind sie gesperrt.</item>
@@ -400,6 +413,14 @@
     <string name="ruleGroups_step_scrollBreak">Doomscrolling unterbrechen</string>
     <string name="ruleGroups_step_scrollBreak_on">Nach %s Scrollen</string>
     <string name="ruleGroups_step_scrollBreak_off">Eine Pause, wenn der Feed nicht aufhört</string>
+    <string name="ruleGroups_step_sessionLimit">Sitzungslimit</string>
+    <string name="ruleGroups_step_sessionLimit_on_break">Nach %s am Stück eine achtsame Pause</string>
+    <string name="ruleGroups_step_sessionLimit_on_gray">Nach %s am Stück grau</string>
+    <string name="ruleGroups_step_sessionLimit_off">Ein Anstoß nach langer Zeit am Stück, ob gescrollt oder nicht</string>
+    <string name="ruleGroups_step_sessionLimit_after">Sitzungslimit</string>
+    <string name="ruleGroups_step_sessionLimit_then">Dann</string>
+    <string name="ruleGroups_step_sessionLimit_break">Achtsame Pause</string>
+    <string name="ruleGroups_step_sessionLimit_gray">Grau werden</string>
     <string name="ruleGroups_step_lock">Sperren</string>
     <string name="ruleGroups_step_lock_on">Ab %s, bis zum nächsten Zeitfenster</string>
     <string name="ruleGroups_step_lock_on_day">Ab %s, für den Rest des Tages</string>
@@ -597,6 +618,13 @@
     <string name="feature_doomScrolling">Doomscrolling unterbrechen</string>
     <string name="feature_doomScrolling_subtitle">Empfindlichkeit und Abklingzeit</string>
     <string name="feature_doomScrolling_description">Experimentell. Erkennt langes, schnelles Scrollen in den Apps einer Gruppe und bietet dir einen Ausstieg an. Welche Apps und ab wann, das stellst du in der Gruppe ein.</string>
+    <string name="feature_sessionLimit">Sitzungslimit</string>
+    <string name="feature_sessionLimit_subtitle">Eine Pause nach langer Zeit am Stück</string>
+    <string name="feature_sessionLimit_description">Zählt, wie lange die Apps einer Gruppe am Stück im Vordergrund sind, egal was du darin machst. Beim Limit der Gruppe fragt eine achtsame Pause, ob du die App schließen oder weitermachen willst, oder die Apps werden grau. Fünf Minuten Abstand setzen die Zählung zurück.</string>
+    <string name="feature_sessionLimit_break_title">Zeit für eine Pause?</string>
+    <string name="feature_sessionLimit_break_message">Du bist seit %2$d Min. am Stück in %1$s.</string>
+    <string name="feature_sessionLimit_break_close">%s schließen</string>
+    <string name="feature_sessionLimit_break_continue">Noch %d Min. weitermachen</string>
     <string name="feature_doomScrolling_timeUntilWarning">Zeit bis zur Warnung</string>
     <string name="feature_doomScrolling_cooldownTime">Abklingzeit</string>
     <string name="feature_doomScrolling_cooldownTime_description">So lange bleibt die App zu, oder nur der Feed, der es ausgelöst hat.</string>

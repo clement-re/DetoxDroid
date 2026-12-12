@@ -9,13 +9,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.rules.RuleGroup
+import com.flx_apps.digitaldetox.rules.SessionLimitAction
 
 /**
  * The parts of a group's sentence that open an editor when tapped: the three that lead to a
  * screen, and the values of the steps, which open their pickers in place.
  */
 enum class SentencePart {
-    SCOPE, BUDGET, SCHEDULE, STEPS, WAIT, GRAY, SCROLL;
+    SCOPE, BUDGET, SCHEDULE, STEPS, WAIT, GRAY, SCROLL, SESSION;
 }
 
 /**
@@ -32,7 +33,7 @@ class GroupSentenceText(val main: AnnotatedString, val steps: AnnotatedString?)
  * and the values of the steps.
  *
  * The templates come from the string resources with the parts as `{scope}`, `{budget}`,
- * `{schedule}`, `{steps}`, `{wait}`, `{gray}` and `{scroll}`, so every language orders them its
+ * `{schedule}`, `{steps}`, `{wait}`, `{gray}`, `{scroll}` and `{session}`, so every language orders them its
  * own way. The verbs agree with how many things the group names, see [GroupTexts.scope].
  */
 object GroupSentence {
@@ -113,6 +114,9 @@ object GroupSentence {
         if (group.breaksScrolling) {
             put(SentencePart.SCROLL, GroupTexts.minutes(context, group.scrollBreakAfterMs))
         }
+        if (group.limitsSessions) {
+            put(SentencePart.SESSION, GroupTexts.minutes(context, group.sessionLimitMs))
+        }
         put(SentencePart.STEPS, context.getString(R.string.ruleGroups_steps_nothingHappens))
     }
 
@@ -128,6 +132,10 @@ object GroupSentence {
             sentences += context.getString(R.string.ruleGroups_before_grayAlways)
         }
         if (group.breaksScrolling) sentences += context.getString(R.string.ruleGroups_before_scroll)
+        if (group.limitsSessions) sentences += when (group.sessionLimitAction) {
+            SessionLimitAction.BREAK -> context.getString(R.string.ruleGroups_before_sessionBreak)
+            SessionLimitAction.GRAY -> res.getQuantityString(R.plurals.ruleGroups_before_sessionGray, count)
+        }
         val graysInside = group.grays && !group.graysFromStart && group.grayAfterMs < group.budgetMs
         val graysAtEnd = group.grays && !group.graysFromStart && group.grayAfterMs >= group.budgetMs
         when {
@@ -152,6 +160,15 @@ object GroupSentence {
             if (group.waitsHere) add(res.getQuantityString(R.plurals.ruleGroups_steps_wait, count))
             if (group.grays) add(res.getQuantityString(R.plurals.ruleGroups_steps_gray, count))
             if (group.breaksScrolling) add(res.getQuantityString(R.plurals.ruleGroups_steps_scroll, count))
+            if (group.limitsSessions) add(
+                res.getQuantityString(
+                    when (group.sessionLimitAction) {
+                        SessionLimitAction.BREAK -> R.plurals.ruleGroups_steps_sessionBreak
+                        SessionLimitAction.GRAY -> R.plurals.ruleGroups_steps_sessionGray
+                    },
+                    count
+                )
+            )
             if (group.locksHere) add(res.getQuantityString(R.plurals.ruleGroups_steps_lock, count))
         }
         return phrases.takeIf { it.isNotEmpty() }?.let { GroupTexts.joinNatural(it) }
@@ -221,5 +238,5 @@ object GroupSentence {
     }
 
     // both braces escaped: Android's regex engine, unlike the JVM's, refuses a bare "}"
-    private val TOKENS = Regex("\\{(scope|budget|schedule|steps|wait|gray|scroll)\\}")
+    private val TOKENS = Regex("\\{(scope|budget|schedule|steps|wait|gray|scroll|session)\\}")
 }
